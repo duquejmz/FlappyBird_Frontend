@@ -1,38 +1,37 @@
 export class Score {
-  public id: string;
-  public value: number;
-  public playerName: string;
-  public timestamp: Date;
-  public gameId: string;
-  public playTime: number; // in milliseconds
-  public difficulty: number;
+  public id: number = 0;
+  public alias: string;
+  public points: number;
+  public maxCombo?: number;
+  public durationSec?: number;
+  public metadata?: string;
+  public sessionId?: string;
+  public createdAt: Date;
+  public session?: any; // Session entity reference
 
-  constructor(
-    id: string = crypto.randomUUID(),
-    value: number = 0,
-    playerName: string = 'Anonymous',
-    timestamp: Date = new Date(),
-    gameId: string = '',
-    playTime: number = 0,
-    difficulty: number = 1
-  ) {
-    this.id = id;
-    this.value = value;
-    this.playerName = playerName;
-    this.timestamp = timestamp;
-    this.gameId = gameId;
-    this.playTime = playTime;
-    this.difficulty = difficulty;
+  private constructor(alias: string, points: number, maxCombo?: number, durationSec?: number, metadata?: string, sessionId?: string) {
+    this.alias = alias;
+    this.points = points;
+    this.maxCombo = maxCombo;
+    this.durationSec = durationSec;
+    this.metadata = metadata;
+    this.sessionId = sessionId;
+    this.createdAt = new Date();
+  }
+
+  public static create(alias: string, points: number, sessionId?: string): Score {
+    return new Score(alias, points, undefined, undefined, undefined, sessionId);
   }
 
   public isHighScore(currentHighScore: number): boolean {
-    return this.value > currentHighScore;
+    return this.points > currentHighScore;
   }
 
   public getFormattedTime(): string {
-    const seconds = Math.floor(this.playTime / 1000);
-    const minutes = Math.floor(seconds / 60);
-    const remainingSeconds = seconds % 60;
+    if (!this.durationSec) return '0s';
+    
+    const minutes = Math.floor(this.durationSec / 60);
+    const remainingSeconds = this.durationSec % 60;
     
     if (minutes > 0) {
       return `${minutes}:${remainingSeconds.toString().padStart(2, '0')}`;
@@ -41,46 +40,37 @@ export class Score {
   }
 
   public getFormattedDate(): string {
-    return this.timestamp.toLocaleDateString();
+    return this.createdAt.toLocaleDateString();
   }
 
   public getFormattedDateTime(): string {
-    return this.timestamp.toLocaleString();
+    return this.createdAt.toLocaleString();
   }
 
   public clone(): Score {
-    return new Score(
-      this.id,
-      this.value,
-      this.playerName,
-      new Date(this.timestamp),
-      this.gameId,
-      this.playTime,
-      this.difficulty
-    );
+    const cloned = new Score(this.alias, this.points, this.maxCombo, this.durationSec, this.metadata, this.sessionId);
+    cloned.id = this.id;
+    cloned.createdAt = new Date(this.createdAt);
+    return cloned;
   }
 
   public toJSON(): any {
     return {
       id: this.id,
-      value: this.value,
-      playerName: this.playerName,
-      timestamp: this.timestamp.toISOString(),
-      gameId: this.gameId,
-      playTime: this.playTime,
-      difficulty: this.difficulty
+      alias: this.alias,
+      points: this.points,
+      maxCombo: this.maxCombo,
+      durationSec: this.durationSec,
+      metadata: this.metadata,
+      sessionId: this.sessionId,
+      createdAt: this.createdAt.toISOString()
     };
   }
 
   public static fromJSON(json: any): Score {
-    return new Score(
-      json.id,
-      json.value,
-      json.playerName,
-      new Date(json.timestamp),
-      json.gameId,
-      json.playTime,
-      json.difficulty
-    );
+    const score = new Score(json.alias, json.points, json.maxCombo, json.durationSec, json.metadata, json.sessionId);
+    score.id = json.id;
+    score.createdAt = new Date(json.createdAt);
+    return score;
   }
 }

@@ -13,6 +13,9 @@ export class Player {
   public rotation: number;
   public animationFrame: number;
   public lastJumpTime: number;
+  public jumpForce: number;
+  public gravity: number;
+  public maxFallSpeed: number;
 
   constructor(
     id: string = crypto.randomUUID(),
@@ -22,7 +25,10 @@ export class Player {
     state: PlayerState = 'alive',
     rotation: number = 0,
     animationFrame: number = 0,
-    lastJumpTime: number = 0
+    lastJumpTime: number = 0,
+    jumpForce: number = -12,
+    gravity: number = 0.6,
+    maxFallSpeed: number = 10
   ) {
     this.id = id;
     this.position = position;
@@ -32,6 +38,9 @@ export class Player {
     this.rotation = rotation;
     this.animationFrame = animationFrame;
     this.lastJumpTime = lastJumpTime;
+    this.jumpForce = jumpForce;
+    this.gravity = gravity;
+    this.maxFallSpeed = maxFallSpeed;
   }
 
   public jump(jumpStrength: number = -12): void {
@@ -107,7 +116,10 @@ export class Player {
       this.state,
       this.rotation,
       this.animationFrame,
-      this.lastJumpTime
+      this.lastJumpTime,
+      this.jumpForce,
+      this.gravity,
+      this.maxFallSpeed
     );
   }
 }

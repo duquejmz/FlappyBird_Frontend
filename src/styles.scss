@@ -1,1 +1,292 @@
-/* You can add global styles to this file, and also import other style files */
+/* Flappy Bird Global Styles */
+
+/* Reset and Base Styles */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body {
+  height: 100%;
+  font-family: 'Arial Black', Arial, sans-serif;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+}
+
+body {
+  background: #70C5CE;
+  position: fixed;
+  width: 100%;
+  top: 0;
+  left: 0;
+}
+
+/* Prevent scrolling and zooming on mobile */
+html {
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
+  -webkit-text-size-adjust: none;
+}
+
+/* Disable text selection */
+::selection {
+  background: transparent;
+}
+
+::-moz-selection {
+  background: transparent;
+}
+
+/* Custom Scrollbar (if needed) */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f1f1f1;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #888;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #555;
+}
+
+/* Flappy Bird Color Palette */
+:root {
+  --flappy-sky: #70C5CE;
+  --flappy-ground: #DED895;
+  --flappy-grass: #8BC34A;
+  --flappy-city: #88D8A3;
+  --flappy-city-dark: #5FB3D4;
+  --flappy-city-darker: #4A9BC1;
+  --flappy-bird-yellow: #FFD93D;
+  --flappy-bird-orange: #FF6B35;
+  --flappy-pipe-green: #4CAF50;
+  --flappy-pipe-dark: #2E7D32;
+  --flappy-text-orange: #D35400;
+  --flappy-text-shadow: #333;
+  --flappy-white: #FFFFFF;
+  --flappy-black: #333333;
+  --flappy-gold: #FFD700;
+  --flappy-silver: #C0C0C0;
+  --flappy-bronze: #CD7F32;
+}
+
+/* Flappy Bird Typography */
+.flappy-title {
+  font-family: 'Arial Black', Arial, sans-serif;
+  font-weight: 900;
+  color: var(--flappy-white);
+  text-shadow: 
+    3px 3px 0px var(--flappy-text-orange),
+    6px 6px 0px rgba(0,0,0,0.2);
+  letter-spacing: -2px;
+}
+
+.flappy-text {
+  font-family: 'Arial Black', Arial, sans-serif;
+  font-weight: 900;
+  color: var(--flappy-white);
+  text-shadow: 2px 2px 0px var(--flappy-text-shadow);
+}
+
+.flappy-score {
+  font-family: 'Arial Black', Arial, sans-serif;
+  font-weight: 900;
+  color: var(--flappy-text-orange);
+  text-shadow: 2px 2px 0px var(--flappy-white);
+}
+
+/* Flappy Bird Button Styles */
+.flappy-button {
+  background: var(--flappy-white);
+  border: 3px solid var(--flappy-black);
+  border-radius: 8px;
+  cursor: pointer;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  transition: all 0.1s ease;
+  box-shadow: 0 4px 0 #999;
+  font-family: 'Arial Black', Arial, sans-serif;
+  font-weight: 900;
+  text-shadow: 1px 1px 0px rgba(0,0,0,0.3);
+}
+
+.flappy-button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 0 #999;
+}
+
+.flappy-button:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 #999;
+}
+
+.flappy-button.primary {
+  background: var(--flappy-pipe-green);
+  color: var(--flappy-white);
+  box-shadow: 0 4px 0 var(--flappy-pipe-dark);
+}
+
+.flappy-button.primary:hover {
+  box-shadow: 0 6px 0 var(--flappy-pipe-dark);
+}
+
+.flappy-button.primary:active {
+  box-shadow: 0 2px 0 var(--flappy-pipe-dark);
+}
+
+.flappy-button.secondary {
+  background: var(--flappy-bird-orange);
+  color: var(--flappy-white);
+  box-shadow: 0 4px 0 var(--flappy-text-orange);
+}
+
+.flappy-button.secondary:hover {
+  box-shadow: 0 6px 0 var(--flappy-text-orange);
+}
+
+.flappy-button.secondary:active {
+  box-shadow: 0 2px 0 var(--flappy-text-orange);
+}
+
+/* Flappy Bird Animations */
+@keyframes flappyFloat {
+  0%, 100% { 
+    transform: translateY(0px); 
+  }
+  50% { 
+    transform: translateY(-8px); 
+  }
+}
+
+@keyframes flappyFlap {
+  0%, 100% { 
+    transform: translateY(0px) rotate(0deg); 
+  }
+  50% { 
+    transform: translateY(-12px) rotate(-5deg); 
+  }
+}
+
+@keyframes flappyBounce {
+  0%, 20%, 50%, 80%, 100% {
+    transform: translateY(0);
+  }
+  40% {
+    transform: translateY(-10px);
+  }
+  60% {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes flappyPulse {
+  0%, 100% { 
+    transform: scale(1); 
+  }
+  50% { 
+    transform: scale(1.1); 
+  }
+}
+
+@keyframes flappySpin {
+  0% { 
+    transform: rotate(0deg); 
+  }
+  100% { 
+    transform: rotate(360deg); 
+  }
+}
+
+@keyframes flappySlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Utility Classes */
+.flappy-hidden {
+  display: none !important;
+}
+
+.flappy-fade-in {
+  animation: flappySlideIn 0.5s ease-out;
+}
+
+.flappy-float {
+  animation: flappyFloat 1.5s ease-in-out infinite;
+}
+
+.flappy-bounce {
+  animation: flappyBounce 2s infinite;
+}
+
+.flappy-pulse {
+  animation: flappyPulse 1s ease-in-out infinite;
+}
+
+.flappy-spin {
+  animation: flappySpin 1s linear infinite;
+}
+
+/* Mobile Optimizations */
+@media (max-width: 768px) {
+  .flappy-title {
+    font-size: clamp(24px, 6vw, 32px);
+  }
+  
+  .flappy-text {
+    font-size: clamp(14px, 4vw, 18px);
+  }
+  
+  .flappy-button {
+    min-height: 44px; /* iOS touch target minimum */
+    min-width: 44px;
+  }
+}
+
+@media (max-width: 480px) {
+  .flappy-title {
+    font-size: clamp(20px, 5vw, 28px);
+  }
+  
+  .flappy-text {
+    font-size: clamp(12px, 3.5vw, 16px);
+  }
+}
+
+/* High DPI / Retina Display Optimizations */
+@media (-webkit-min-device-pixel-ratio: 2), (min-resolution: 192dpi) {
+  .flappy-title,
+  .flappy-text,
+  .flappy-score {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
+
+/* Focus styles for accessibility */
+.flappy-button:focus {
+  outline: 3px solid var(--flappy-gold);
+  outline-offset: 2px;
+}
+
+/* Disable focus outline on mouse interaction */
+.flappy-button:focus:not(:focus-visible) {
+  outline: none;
+}

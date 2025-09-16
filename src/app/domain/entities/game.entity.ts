@@ -8,6 +8,7 @@ export class Game {
   public state: GameState;
   public score: number;
   public highScore: number;
+  public level: number;
   public player: Player;
   public pipes: Pipe[];
   public startTime: Date;
@@ -21,6 +22,7 @@ export class Game {
     state: GameState = 'menu',
     score: number = 0,
     highScore: number = 0,
+    level: number = 1,
     player: Player = new Player(),
     pipes: Pipe[] = [],
     startTime: Date = new Date(),
@@ -31,6 +33,7 @@ export class Game {
     this.state = state;
     this.score = score;
     this.highScore = highScore;
+    this.level = level;
     this.player = player;
     this.pipes = pipes;
     this.startTime = startTime;
@@ -91,6 +94,7 @@ export class Game {
       this.state,
       this.score,
       this.highScore,
+      this.level,
       this.player.clone(),
       this.pipes.map(pipe => pipe.clone()),
       new Date(this.startTime),

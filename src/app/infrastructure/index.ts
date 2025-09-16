@@ -2,4 +2,4 @@
 export * from './repositories';
 export * from './services';
 export * from './adapters';
-export * from './config';
+// Config exports removed due to module conflicts

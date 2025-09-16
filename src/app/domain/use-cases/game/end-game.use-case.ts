@@ -5,6 +5,7 @@ import { IEndGameUseCase } from '../../../core/interfaces/use-cases/game-use-cas
 import { IGameRepository } from '../../../core/interfaces/repositories/game-repository.interface';
 import { IScoreRepository } from '../../../core/interfaces/repositories/score-repository.interface';
 import { GAME_REPOSITORY_TOKEN, SCORE_REPOSITORY_TOKEN } from '../../../core/constants/injection-tokens.constants';
+import { Score } from '../../entities/score.entity';
 
 @Injectable({
   providedIn: 'root'
@@ -23,15 +24,8 @@ export class EndGameUseCase implements IEndGameUseCase {
           
           // Save final score if it's a high score
           if (game.score > game.highScore) {
-            return this.scoreRepository.saveScore({
-              id: crypto.randomUUID(),
-              value: game.score,
-              playerName: 'Player',
-              timestamp: new Date(),
-              gameId: game.id,
-              playTime: game.getPlayTime(),
-              difficulty: game.difficulty
-            }).pipe(
+            const newScore = Score.create('Player', game.score);
+            return this.scoreRepository.saveScore(newScore).pipe(
               switchMap(() => this.gameRepository.saveGameState(game))
             );
           } else {

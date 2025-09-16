@@ -69,7 +69,7 @@ export class GameRepository implements IGameRepository {
 
   async saveGameState(state: GameState): Promise<void> {
     try {
-      localStorage.setItem(this.STATE_KEY, state);
+      localStorage.setItem(this.STATE_KEY, JSON.stringify(state));
     } catch (error) {
       console.error('Error saving game state:', error);
       throw error;
@@ -78,8 +78,9 @@ export class GameRepository implements IGameRepository {
 
   async loadGameState(): Promise<GameState | null> {
     try {
-      const state = localStorage.getItem(this.STATE_KEY);
-      return state as GameState || null;
+      const stateStr = localStorage.getItem(this.STATE_KEY);
+      if (!stateStr) return null;
+      return JSON.parse(stateStr) as GameState;
     } catch (error) {
       console.error('Error loading game state:', error);
       return null;

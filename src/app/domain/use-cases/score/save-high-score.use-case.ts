@@ -14,14 +14,9 @@ export class SaveHighScoreUseCase implements ISaveHighScoreUseCase {
   ) {}
 
   execute(request: { score: number; playerName?: string }): Observable<void> {
-    const newScore = new Score(
-      crypto.randomUUID(),
-      request.score,
+    const newScore = Score.create(
       request.playerName || 'Anonymous',
-      new Date(),
-      '',
-      0,
-      1
+      request.score
     );
 
     return this.scoreRepository.saveScore(newScore);

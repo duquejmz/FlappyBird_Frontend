@@ -1,4 +1,4 @@
-export class GameState {
+export class GameStateManager {
   public id: string;
   public currentState: 'menu' | 'playing' | 'paused' | 'game-over';
   public previousState: 'menu' | 'playing' | 'paused' | 'game-over' | null;
@@ -64,8 +64,8 @@ export class GameState {
     this.stateHistory = [];
   }
 
-  public clone(): GameState {
-    return new GameState(
+  public clone(): GameStateManager {
+    return new GameStateManager(
       this.id,
       this.currentState,
       this.previousState,
