@@ -18,12 +18,12 @@ export class ScoreRepository implements IScoreRepository {
     const response = await firstValueFrom(
       this.http.post<ApiResponse<Score>>(this.baseUrl, scoreDto)
     );
-    
+
     // Convert the response data to Score entity
     if (response.data) {
       response.data = Score.fromJSON(response.data);
     }
-    
+
     return response;
   }
 

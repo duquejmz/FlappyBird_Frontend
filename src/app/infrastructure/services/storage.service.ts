@@ -4,7 +4,7 @@ import { Injectable } from '@angular/core';
   providedIn: 'root'
 })
 export class StorageService {
-  private readonly PREFIX = 'flappy-bird-';
+  private readonly PREFIX = 'ofi-bird-';
 
   // Generic storage methods
   setItem<T>(key: string, value: T): void {
@@ -77,7 +77,7 @@ export class StorageService {
     try {
       let used = 0;
       const keys = Object.keys(localStorage);
-      
+
       keys.forEach(key => {
         if (key.startsWith(this.PREFIX)) {
           used += localStorage.getItem(key)?.length || 0;

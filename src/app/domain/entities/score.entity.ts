@@ -29,10 +29,10 @@ export class Score {
 
   public getFormattedTime(): string {
     if (!this.durationSec) return '0s';
-    
+
     const minutes = Math.floor(this.durationSec / 60);
     const remainingSeconds = this.durationSec % 60;
-    
+
     if (minutes > 0) {
       return `${minutes}:${remainingSeconds.toString().padStart(2, '0')}`;
     }
@@ -70,7 +70,25 @@ export class Score {
   public static fromJSON(json: any): Score {
     const score = new Score(json.alias, json.points, json.maxCombo, json.durationSec, json.metadata, json.sessionId);
     score.id = json.id;
-    score.createdAt = new Date(json.createdAt);
+
+    // Handle different date formats from backend
+    try {
+      if (json.createdAt) {
+        // Handle ISO format with microseconds (e.g., "2025-09-16T23:54:05.3016133")
+        let dateString = json.createdAt;
+        if (dateString.includes('.') && !dateString.includes('Z')) {
+          // Add Z if missing timezone info
+          dateString = dateString + 'Z';
+        }
+        score.createdAt = new Date(dateString);
+      } else {
+        score.createdAt = new Date();
+      }
+    } catch (error) {
+      console.warn('Error parsing date:', json.createdAt, error);
+      score.createdAt = new Date();
+    }
+
     return score;
   }
 }

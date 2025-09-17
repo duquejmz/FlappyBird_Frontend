@@ -34,17 +34,12 @@ export class Pipe {
   }
 
   public update(deltaTime: number): void {
-    if (this.state === 'active') {
+    if (this.state === 'active' || this.state === 'passed') {
       // Create a new position instead of modifying the readonly property
       this.position = new Position(
         this.position.x - this.speed * deltaTime,
         this.position.y
       );
-      
-      // Mark as inactive if it's off screen
-      if (this.position.x + this.dimensions.width < 0) {
-        this.state = 'inactive';
-      }
     }
   }
 
@@ -65,11 +60,14 @@ export class Pipe {
   }
 
   public getBottomPipeBounds(): { x: number; y: number; width: number; height: number } {
+    const bottomY = this.gapY + this.gapHeight;
+    const bottomHeight = this.dimensions.height - bottomY;
+
     return {
       x: this.position.x,
-      y: this.gapY + this.gapHeight,
+      y: bottomY,
       width: this.dimensions.width,
-      height: this.dimensions.height - (this.gapY + this.gapHeight)
+      height: bottomHeight
     };
   }
 
@@ -109,18 +107,20 @@ export class Pipe {
 
   public static createRandomPipe(x: number, canvasHeight: number, minHeight: number = 50, maxHeight: number = 400): Pipe {
     const gapHeight = 200;
+    const groundHeight = 50; // Height of the ground area
+    const playableHeight = canvasHeight - groundHeight;
     const minGapY = minHeight;
-    const maxGapY = canvasHeight - gapHeight - minHeight;
+    const maxGapY = playableHeight - gapHeight - minHeight;
     const gapY = Math.random() * (maxGapY - minGapY) + minGapY;
 
     return new Pipe(
       crypto.randomUUID(),
       new Position(x, 0),
-      new Dimensions(80, canvasHeight),
+      new Dimensions(80, canvasHeight), // Use full canvas height
       gapHeight,
       gapY,
       'active',
-      3,
+      3, // Use consistent speed
       false
     );
   }

@@ -20,8 +20,8 @@ export interface PlayerPreferences {
   providedIn: 'root'
 })
 export class PlayerRepository implements IPlayerRepository {
-  private readonly PLAYER_KEY = 'flappy-bird-player';
-  private readonly PREFERENCES_KEY = 'flappy-bird-preferences';
+  private readonly PLAYER_KEY = 'ofi-bird-player';
+  private readonly PREFERENCES_KEY = 'ofi-bird-preferences';
 
   async savePlayer(player: Player): Promise<void> {
     try {
@@ -46,7 +46,7 @@ export class PlayerRepository implements IPlayerRepository {
     try {
       const playerData = localStorage.getItem(this.PLAYER_KEY);
       if (!playerData) return null;
-      
+
       const parsed = JSON.parse(playerData);
       // Here you would reconstruct the Player entity from the saved data
       // This is a simplified version - you'd need to properly reconstruct the entity

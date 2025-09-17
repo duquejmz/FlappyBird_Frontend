@@ -16,6 +16,10 @@ export class Player {
   public jumpForce: number;
   public gravity: number;
   public maxFallSpeed: number;
+  public lives: number = 3;
+  public maxLives: number = 3;
+  public invulnerabilityTime: number = 2000;
+  public lastHitTime: number = 0;
 
   constructor(
     id: string = crypto.randomUUID(),
@@ -28,7 +32,11 @@ export class Player {
     lastJumpTime: number = 0,
     jumpForce: number = -12,
     gravity: number = 0.6,
-    maxFallSpeed: number = 10
+    maxFallSpeed: number = 10,
+    lives: number = 3,
+    maxLives: number = 3,
+    invulnerabilityTime: number = 2000,
+    lastHitTime: number = 0
   ) {
     this.id = id;
     this.position = position;
@@ -41,6 +49,10 @@ export class Player {
     this.jumpForce = jumpForce;
     this.gravity = gravity;
     this.maxFallSpeed = maxFallSpeed;
+    this.lives = lives;
+    this.maxLives = maxLives;
+    this.invulnerabilityTime = invulnerabilityTime;
+    this.lastHitTime = lastHitTime;
   }
 
   public jump(jumpStrength: number = -12): void {
@@ -107,6 +119,39 @@ export class Player {
     return this.state === 'dead';
   }
 
+  public isInvulnerable(): boolean {
+    return Date.now() - this.lastHitTime < this.invulnerabilityTime;
+  }
+
+  public takeDamage(): boolean {
+    if (this.isInvulnerable() || this.state === 'dead') {
+      return false; // No damage taken
+    }
+
+    this.lives--;
+    this.lastHitTime = Date.now();
+
+    if (this.lives <= 0) {
+      this.die();
+      return true; // Player died
+    }
+
+    return false; // Player still alive
+  }
+
+  public heal(amount: number = 1): void {
+    this.lives = Math.min(this.lives + amount, this.maxLives);
+  }
+
+  public resetLives(): void {
+    this.lives = this.maxLives;
+    this.lastHitTime = 0;
+  }
+
+  public getLivesPercentage(): number {
+    return (this.lives / this.maxLives) * 100;
+  }
+
   public clone(): Player {
     return new Player(
       this.id,
@@ -119,7 +164,11 @@ export class Player {
       this.lastJumpTime,
       this.jumpForce,
       this.gravity,
-      this.maxFallSpeed
+      this.maxFallSpeed,
+      this.lives,
+      this.maxLives,
+      this.invulnerabilityTime,
+      this.lastHitTime
     );
   }
 }

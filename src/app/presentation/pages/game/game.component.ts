@@ -1,39 +1,47 @@
-import { Component, OnInit, OnDestroy, ViewChild, ElementRef, HostListener } from '@angular/core';
+import { Component, OnInit, OnDestroy, AfterViewInit, ViewChild, ElementRef, HostListener, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
+import { HttpClientModule } from '@angular/common/http';
 import { Game } from '../../../domain/entities/game.entity';
 import { Player } from '../../../domain/entities/player.entity';
 import { Pipe } from '../../../domain/entities/pipe.entity';
 import { Position } from '../../../domain/value-objects/position.vo';
+import { Velocity } from '../../../domain/value-objects/velocity.vo';
+import { ScoreService, ScoreRequest } from '../../../infrastructure/services/score.service';
+import { ScoreSubmissionModalComponent } from '../../components/score-submission-modal/score-submission-modal.component';
 
 @Component({
   selector: 'app-game',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, HttpClientModule, ScoreSubmissionModalComponent],
   template: `
     <div class="game-container" [class.mobile]="isMobile">
       <!-- Game HUD -->
       <div class="game-hud">
         <div class="score-display">{{ currentScore }}</div>
+        <div class="lives-display">
+          <span class="lives-label">Lives:</span>
+          <div class="lives-hearts">
+            <span *ngFor="let life of getLivesArray()" class="heart" [class.empty]="!life">❤️</span>
+          </div>
+        </div>
         <button class="pause-button" (click)="togglePause()" [class.paused]="isPaused">
           {{ isPaused ? '▶' : '⏸' }}
         </button>
         <div class="best-score">Best: {{ bestScore }}</div>
       </div>
-      
+
       <!-- Game Canvas -->
       <div class="canvas-container" #canvasContainer>
-        <canvas 
-          #gameCanvas 
+        <canvas
+          #gameCanvas
           class="game-canvas"
           (click)="jump()"
-          (touchstart)="jump()"
-          [width]="canvasWidth"
-          [height]="canvasHeight">
+          (touchstart)="jump()">
         </canvas>
-        
+
         <!-- Get Ready Screen -->
-        <div class="get-ready-screen" *ngIf="gameState === 'ready'">
+<div class="get-ready-screen" *ngIf="gameState === 'ready'">
           <h2>Get Ready!</h2>
           <div class="ready-bird"></div>
           <div class="tap-instruction">
@@ -42,9 +50,9 @@ import { Position } from '../../../domain/value-objects/position.vo';
             <span class="tap-text">TAP</span>
           </div>
         </div>
-        
+
         <!-- Game Over Modal -->
-        <div class="game-over-modal" *ngIf="gameState === 'gameOver'">
+<div class="game-over-modal" *ngIf="gameState === 'gameOver'">
           <div class="modal-content">
             <h2 class="game-over-title">Game Over</h2>
             <div class="score-board">
@@ -73,6 +81,16 @@ import { Position } from '../../../domain/value-objects/position.vo';
           </div>
         </div>
       </div>
+
+      <!-- Score Submission Modal -->
+      <app-score-submission-modal
+        *ngIf="showScoreModal"
+        [score]="currentScore"
+        [isSubmitting]="isSubmittingScore"
+        (submit)="onScoreSubmit($event)"
+        (skip)="onScoreSkip()"
+        (close)="onScoreModalClose()">
+      </app-score-submission-modal>
     </div>
   `,
   styles: [`
@@ -85,9 +103,9 @@ import { Position } from '../../../domain/value-objects/position.vo';
       display: flex;
       flex-direction: column;
     }
-    
+
     /* Game HUD */
-    .game-hud {
+.game-hud {
       position: absolute;
       top: 0;
       left: 0;
@@ -99,17 +117,46 @@ import { Position } from '../../../domain/value-objects/position.vo';
       padding: 15px 20px;
       background: rgba(0,0,0,0.1);
     }
-    
+
     .score-display {
-      font-family: 'Arial Black', Arial, sans-serif;
+  font-family: 'Arial Black', Arial, sans-serif;
       font-size: 24px;
       font-weight: 900;
       color: white;
       text-shadow: 2px 2px 0px #333;
     }
-    
+
+    .lives-display {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .lives-label {
+      font-family: 'Arial Black', Arial, sans-serif;
+      font-size: 16px;
+      font-weight: 900;
+      color: white;
+      text-shadow: 2px 2px 0px #333;
+    }
+
+    .lives-hearts {
+      display: flex;
+      gap: 4px;
+    }
+
+    .heart {
+      font-size: 20px;
+      transition: all 0.3s ease;
+    }
+
+    .heart.empty {
+      opacity: 0.3;
+      filter: grayscale(100%);
+    }
+
     .pause-button {
-      width: 50px;
+  width: 50px;
       height: 50px;
       background: rgba(255,255,255,0.9);
       border: 3px solid #333;
@@ -121,50 +168,50 @@ import { Position } from '../../../domain/value-objects/position.vo';
       align-items: center;
       transition: all 0.1s ease;
     }
-    
+
     .pause-button:hover {
-      background: white;
+  background: white;
       transform: scale(1.05);
     }
-    
+
     .pause-button:active {
-      transform: scale(0.95);
+  transform: scale(0.95);
     }
-    
+
     .pause-button.paused {
-      background: #4CAF50;
+  background: #4CAF50;
       color: white;
     }
-    
+
     .best-score {
-      font-family: 'Arial Black', Arial, sans-serif;
+  font-family: 'Arial Black', Arial, sans-serif;
       font-size: 16px;
       font-weight: 900;
       color: white;
       text-shadow: 2px 2px 0px #333;
     }
-    
+
     /* Canvas Container */
-    .canvas-container {
+.canvas-container {
       position: relative;
       flex: 1;
       display: flex;
       justify-content: center;
-      align-items: center;
+      align-items: flex-start; /* Changed from center to flex-start */
       width: 100%;
       height: 100%;
     }
-    
+
     .game-canvas {
-      background: linear-gradient(to bottom, #70C5CE 0%, #88D8A3 85%, #FAD5A5 100%);
+  background: linear-gradient(to bottom, #70C5CE 0%, #88D8A3 85%, #FAD5A5 100%);
       border: none;
       display: block;
-      max-width: 100%;
-      max-height: 100%;
+      width: 100%;
+      height: 100%;
     }
-    
+
     /* Get Ready Screen */
-    .get-ready-screen {
+.get-ready-screen {
       position: absolute;
       top: 50%;
       left: 50%;
@@ -172,18 +219,18 @@ import { Position } from '../../../domain/value-objects/position.vo';
       text-align: center;
       z-index: 200;
     }
-    
+
     .get-ready-screen h2 {
-      font-family: 'Arial Black', Arial, sans-serif;
+  font-family: 'Arial Black', Arial, sans-serif;
       font-size: 32px;
       font-weight: 900;
       color: white;
       text-shadow: 3px 3px 0px #D35400;
       margin: 0 0 30px 0;
     }
-    
+
     .ready-bird {
-      width: 48px;
+  width: 48px;
       height: 36px;
       background: #FFD93D;
       border: 2px solid #333;
@@ -192,9 +239,9 @@ import { Position } from '../../../domain/value-objects/position.vo';
       position: relative;
       animation: readyFloat 1s ease-in-out infinite;
     }
-    
+
     .ready-bird::before {
-      content: '';
+  content: '';
       position: absolute;
       top: 8px;
       right: 8px;
@@ -203,9 +250,9 @@ import { Position } from '../../../domain/value-objects/position.vo';
       background: #333;
       border-radius: 50%;
     }
-    
+
     .ready-bird::after {
-      content: '';
+  content: '';
       position: absolute;
       top: 15px;
       right: -8px;
@@ -215,39 +262,39 @@ import { Position } from '../../../domain/value-objects/position.vo';
       border-top: 6px solid transparent;
       border-bottom: 6px solid transparent;
     }
-    
+
     @keyframes readyFloat {
-      0%, 100% { transform: translateY(0px); }
+  0%, 100% { transform: translateY(0px); }
       50% { transform: translateY(-10px); }
     }
-    
+
     .tap-instruction {
-      display: flex;
+  display: flex;
       align-items: center;
       justify-content: center;
       gap: 15px;
     }
-    
+
     .tap-text {
-      font-family: 'Arial Black', Arial, sans-serif;
+  font-family: 'Arial Black', Arial, sans-serif;
       font-size: 18px;
       font-weight: 900;
       color: #FF6B35;
       text-shadow: 2px 2px 0px white;
     }
-    
+
     .tap-hand {
-      font-size: 24px;
+  font-size: 24px;
       animation: tapPulse 1s ease-in-out infinite;
     }
-    
+
     @keyframes tapPulse {
-      0%, 100% { transform: scale(1); }
+  0%, 100% { transform: scale(1); }
       50% { transform: scale(1.2); }
     }
-    
+
     /* Game Over Modal */
-    .game-over-modal {
+.game-over-modal {
       position: absolute;
       top: 0;
       left: 0;
@@ -259,9 +306,9 @@ import { Position } from '../../../domain/value-objects/position.vo';
       align-items: center;
       z-index: 300;
     }
-    
+
     .modal-content {
-      background: #FAD5A5;
+  background: #FAD5A5;
       border: 4px solid #333;
       border-radius: 12px;
       padding: 30px;
@@ -269,26 +316,26 @@ import { Position } from '../../../domain/value-objects/position.vo';
       min-width: 280px;
       box-shadow: 0 8px 0 #999;
     }
-    
+
     .game-over-title {
-      font-family: 'Arial Black', Arial, sans-serif;
+  font-family: 'Arial Black', Arial, sans-serif;
       font-size: 28px;
       font-weight: 900;
       color: #D35400;
       text-shadow: 2px 2px 0px white;
       margin: 0 0 25px 0;
     }
-    
+
     .score-board {
-      background: white;
+  background: white;
       border: 3px solid #333;
       border-radius: 8px;
       padding: 20px;
       margin-bottom: 25px;
     }
-    
+
     .score-row {
-      display: flex;
+  display: flex;
       justify-content: space-between;
       align-items: center;
       font-family: 'Arial Black', Arial, sans-serif;
@@ -298,17 +345,17 @@ import { Position } from '../../../domain/value-objects/position.vo';
       margin-bottom: 10px;
       position: relative;
     }
-    
+
     .score-row:last-child {
-      margin-bottom: 0;
+  margin-bottom: 0;
     }
-    
+
     .score-row.best {
-      color: #FF6B35;
+  color: #FF6B35;
     }
-    
+
     .new-badge {
-      position: absolute;
+  position: absolute;
       right: -15px;
       top: -5px;
       background: #FF6B35;
@@ -318,15 +365,15 @@ import { Position } from '../../../domain/value-objects/position.vo';
       border-radius: 4px;
       border: 1px solid #333;
     }
-    
+
     .modal-buttons {
-      display: flex;
+  display: flex;
       justify-content: center;
       gap: 20px;
     }
-    
+
     .retry-button, .menu-button {
-      width: 60px;
+  width: 60px;
       height: 60px;
       border: 3px solid #333;
       border-radius: 8px;
@@ -338,91 +385,91 @@ import { Position } from '../../../domain/value-objects/position.vo';
       transition: all 0.1s ease;
       box-shadow: 0 4px 0 #999;
     }
-    
+
     .retry-button:hover, .menu-button:hover {
-      transform: translateY(-2px);
+  transform: translateY(-2px);
       box-shadow: 0 6px 0 #999;
     }
-    
+
     .retry-button:active, .menu-button:active {
-      transform: translateY(2px);
+  transform: translateY(2px);
       box-shadow: 0 2px 0 #999;
     }
-    
+
     .retry-icon, .menu-icon {
-      font-size: 24px;
+  font-size: 24px;
     }
-    
+
     .retry-icon {
-      color: #4CAF50;
+  color: #4CAF50;
     }
-    
+
     /* Mobile Responsive */
-    .game-container.mobile .game-hud {
+.game-container.mobile .game-hud {
       padding: 20px;
     }
-    
+
     .game-container.mobile .score-display {
-      font-size: 28px;
+  font-size: 28px;
     }
-    
+
     .game-container.mobile .pause-button {
-      width: 60px;
+  width: 60px;
       height: 60px;
       font-size: 24px;
     }
-    
+
     .game-container.mobile .best-score {
-      font-size: 18px;
+  font-size: 18px;
     }
-    
+
     @media (max-width: 768px) {
-      .game-hud {
+  .game-hud {
         padding: 15px;
       }
-      
+
       .score-display {
-        font-size: 20px;
+  font-size: 20px;
       }
-      
+
       .pause-button {
-        width: 45px;
+  width: 45px;
         height: 45px;
         font-size: 18px;
       }
-      
+
       .best-score {
-        font-size: 14px;
+  font-size: 14px;
       }
-      
+
       .modal-content {
-        margin: 20px;
+  margin: 20px;
         min-width: 250px;
       }
     }
-    
+
     @media (max-width: 480px) {
-      .game-hud {
+  .game-hud {
         padding: 10px;
       }
-      
+
       .score-display {
-        font-size: 18px;
+  font-size: 18px;
       }
-      
+
       .pause-button {
-        width: 40px;
+  width: 40px;
         height: 40px;
         font-size: 16px;
       }
-      
+
       .best-score {
-        font-size: 12px;
+  font-size: 12px;
       }
     }
   `]
 })
-export class GameComponent implements OnInit, OnDestroy {
+export class GameComponent implements OnInit, AfterViewInit, OnDestroy {
   @ViewChild('gameCanvas') canvasRef!: ElementRef<HTMLCanvasElement>;
   @ViewChild('canvasContainer') canvasContainer!: ElementRef<HTMLDivElement>;
 
@@ -437,21 +484,33 @@ export class GameComponent implements OnInit, OnDestroy {
   canvasWidth = 400;
   canvasHeight = 600;
 
+  // Score submission
+  showScoreModal = false;
+  isSubmittingScore = false;
+  gameStartTime: Date = new Date();
+
+  // Collision tracking
+  private hasTakenDamageThisFrame = false;
+
   // Game loop
   private animationId: number = 0;
   private lastTime = 0;
   private ctx!: CanvasRenderingContext2D;
-  
+
   // Game mechanics
-  private pipeSpawnTimer = 0;
-  private pipeSpawnInterval = 90; // frames (~1.5s at 60fps)
+private pipeSpawnTimer = 0;
+  private pipeSpawnInterval = 120; // frames (~2s at 60fps) - increased distance
   private gameSpeed = 2;
-  
+
   // Background
-  private backgroundX = 0;
+private backgroundX = 0;
   private groundX = 0;
 
-  constructor(private router: Router) {
+  constructor(
+    private router: Router,
+    private cdr: ChangeDetectorRef,
+    private scoreService: ScoreService
+  ) {
     this.detectMobile();
     this.initializeGame();
   }
@@ -459,9 +518,17 @@ export class GameComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.initializeCanvas();
     this.loadBestScore();
-    this.setupCanvas();
-    // Start rendering immediately
-    this.startGameLoop();
+  }
+
+  ngAfterViewInit(): void {
+    // Use setTimeout to avoid ExpressionChangedAfterItHasBeenCheckedError
+    setTimeout(() => {
+      // Update canvas size first
+      this.updateCanvasSize();
+      this.setupCanvas();
+      // Start rendering after view is initialized
+      this.startGameLoop();
+    }, 0);
   }
 
   ngOnDestroy(): void {
@@ -472,7 +539,13 @@ export class GameComponent implements OnInit, OnDestroy {
 
   @HostListener('window:resize')
   onResize(): void {
-    this.updateCanvasSize();
+    setTimeout(() => {
+      this.updateCanvasSize();
+      if (this.canvasRef?.nativeElement) {
+        this.canvasRef.nativeElement.width = this.canvasWidth;
+        this.canvasRef.nativeElement.height = this.canvasHeight;
+      }
+    }, 0);
   }
 
   @HostListener('window:keydown', ['$event'])
@@ -488,9 +561,25 @@ export class GameComponent implements OnInit, OnDestroy {
   }
 
   private setupCanvas(): void {
-    const canvas = this.canvasRef.nativeElement;
-    this.ctx = canvas.getContext('2d')!;
+    if (!this.canvasRef?.nativeElement) {
+      console.error('Canvas not available');
+      return;
+    }
+
+const canvas = this.canvasRef.nativeElement;
+    const context = canvas.getContext('2d');
+
+    if (!context) {
+  console.error('Could not get 2D context from canvas');
+      return;
+    }
+
+    this.ctx = context;
     this.ctx.imageSmoothingEnabled = false; // Pixel art style
+
+    // Set canvas size directly
+    canvas.width = this.canvasWidth;
+    canvas.height = this.canvasHeight;
   }
 
   private initializeCanvas(): void {
@@ -498,31 +587,32 @@ export class GameComponent implements OnInit, OnDestroy {
   }
 
   private updateCanvasSize(): void {
-    if (!this.canvasContainer) return;
-    
-    const container = this.canvasContainer.nativeElement;
-    const containerWidth = container.clientWidth;
-    const containerHeight = container.clientHeight;
-    
-    // Maintain aspect ratio (2:3)
-    const aspectRatio = 2 / 3;
-    
-    if (containerWidth / containerHeight > aspectRatio) {
-      this.canvasHeight = containerHeight;
-      this.canvasWidth = containerHeight * aspectRatio;
+    // Use full viewport dimensions for mobile, container for desktop
+    if (this.isMobile) {
+      // For mobile, use full viewport height minus UI elements
+      this.canvasWidth = window.innerWidth;
+      this.canvasHeight = window.innerHeight - 100; // Subtract space for UI
     } else {
+      // For desktop, use container but maximize height
+      if (!this.canvasContainer) return;
+
+      const container = this.canvasContainer.nativeElement;
+      const containerWidth = container.clientWidth;
+      const containerHeight = container.clientHeight;
+
+      // Use full container dimensions
       this.canvasWidth = containerWidth;
-      this.canvasHeight = containerWidth / aspectRatio;
+      this.canvasHeight = containerHeight;
     }
   }
 
   private loadBestScore(): void {
-    const saved = localStorage.getItem('flappybird_best_score');
+    const saved = localStorage.getItem('ofibird_best_score');
     this.bestScore = saved ? parseInt(saved) : 0;
   }
 
   private saveBestScore(): void {
-    localStorage.setItem('flappybird_best_score', this.bestScore.toString());
+    localStorage.setItem('ofibird_best_score', this.bestScore.toString());
   }
 
   jump(): void {
@@ -531,16 +621,17 @@ export class GameComponent implements OnInit, OnDestroy {
     } else if (this.gameState === 'playing') {
       this.game.player.jump(-8); // Adjust jump strength
     }
+    // Don't allow jumping when game is over
   }
 
   private startGame(): void {
     this.gameState = 'playing';
     this.currentScore = 0;
     this.isNewBest = false;
+    this.gameStartTime = new Date(); // Record game start time
     this.game.start();
     // Keep current position but reset velocity
-    this.game.player.velocity.y = -8; // Initial jump
-    this.game.player.velocity.x = 0;
+    this.game.player.velocity = new Velocity(0, -8); // Initial jump
     this.pipeSpawnTimer = 0;
     this.backgroundX = 0;
     this.groundX = 0;
@@ -567,27 +658,136 @@ export class GameComponent implements OnInit, OnDestroy {
       this.isNewBest = true;
       this.saveBestScore();
     }
+
+    // Show score submission modal after a short delay
+    setTimeout(() => {
+      this.showScoreModal = true;
+      this.cdr.detectChanges();
+    }, 1000);
   }
 
   restartGame(): void {
+    // Stop current game loop
+    if (this.animationId) {
+      cancelAnimationFrame(this.animationId);
+      this.animationId = 0;
+    }
+
+    // Reset game state
     this.gameState = 'ready';
     this.currentScore = 0;
     this.isNewBest = false;
     this.isPaused = false;
+    this.showScoreModal = false;
+    this.isSubmittingScore = false;
+    this.hasTakenDamageThisFrame = false;
+
+    // Reset game entities
     this.initializeGame();
-    // Restart the game loop if it was stopped
-    if (!this.animationId) {
+
+    // Reset player lives
+    this.game.player.resetLives();
+
+    // Reset timers and counters
+    this.pipeSpawnTimer = 0;
+    this.backgroundX = 0;
+    this.groundX = 0;
+
+    // Force view update
+    this.cdr.detectChanges();
+
+    // Start new game loop with small delay to ensure proper reset
+    setTimeout(() => {
       this.startGameLoop();
-    }
+    }, 100);
   }
 
   goToMenu(): void {
     this.router.navigate(['/']);
   }
 
+  getLivesArray(): boolean[] {
+    const lives = this.game?.player?.lives || 0;
+    const maxLives = this.game?.player?.maxLives || 3;
+    const livesArray: boolean[] = [];
+
+    for (let i = 0; i < maxLives; i++) {
+      livesArray.push(i < lives);
+    }
+
+    return livesArray;
+  }
+
+  onScoreSubmit(event: { alias: string; score: number }): void {
+    this.isSubmittingScore = true;
+
+    const scoreData: ScoreRequest = {
+      alias: event.alias,
+      points: event.score,
+      startedAt: this.gameStartTime.toISOString(),
+      endedAt: new Date().toISOString()
+    };
+
+    this.scoreService.submitScore(scoreData).subscribe({
+      next: (response: any) => {
+        console.log('Score submitted successfully:', response);
+        this.showScoreModal = false;
+        this.isSubmittingScore = false;
+        this.cdr.detectChanges();
+      },
+      error: (error: any) => {
+        console.error('Error submitting score:', error);
+        this.showScoreModal = false;
+        this.isSubmittingScore = false;
+        this.cdr.detectChanges();
+        // You could show an error message here
+      }
+    });
+  }
+
+  onScoreSkip(): void {
+    this.showScoreModal = false;
+    this.cdr.detectChanges();
+  }
+
+  onScoreModalClose(): void {
+    this.showScoreModal = false;
+    this.cdr.detectChanges();
+  }
+
+  private handlePlayerDamage(): boolean {
+    // Prevent multiple damage calls in the same frame
+    if (this.hasTakenDamageThisFrame) {
+      return false;
+    }
+
+    this.hasTakenDamageThisFrame = true;
+    const playerDied = this.game.player.takeDamage();
+
+    if (playerDied) {
+      this.gameOver();
+      return true;
+    }
+
+    return false;
+  }
+
   private initializeGame(): void {
+    // Create new game instance
     this.game = new Game();
+
+    // Reset player position
     this.game.player.position = new Position(this.canvasWidth * 0.25, this.canvasHeight / 2);
+
+    // Clear all pipes
+    this.game.pipes = [];
+
+    // Reset player state
+    this.game.player.velocity = new Velocity(0, 0);
+    this.game.player.rotation = 0;
+
+    // Reset score
+    this.game.score = 0;
   }
 
   private startGameLoop(): void {
@@ -599,7 +799,7 @@ export class GameComponent implements OnInit, OnDestroy {
     if (this.gameState === 'gameOver') return;
 
     const currentTime = performance.now();
-    const deltaTime = (currentTime - this.lastTime) / 16.67; // Normalize to 60fps
+    const deltaTime = Math.min((currentTime - this.lastTime) / 16.67, 2); // Cap at 2 for stability
     this.lastTime = currentTime;
 
     if (this.gameState === 'playing') {
@@ -609,12 +809,18 @@ export class GameComponent implements OnInit, OnDestroy {
     } else if (this.gameState === 'paused') {
       // Don't update game state when paused, just render
     }
-    
+
     this.renderGame();
     this.animationId = requestAnimationFrame(this.gameLoop);
   }
 
   private updateGame(deltaTime: number): void {
+    // Don't update if game is over
+    if (this.gameState === 'gameOver') return;
+
+    // Reset damage flag for this frame
+    this.hasTakenDamageThisFrame = false;
+
     // Update player physics
     this.game.player.applyGravity(0.5);
     this.game.player.updatePosition(deltaTime);
@@ -622,16 +828,27 @@ export class GameComponent implements OnInit, OnDestroy {
 
     // Check ground collision
     if (this.game.player.position.y + this.game.player.dimensions.height >= this.canvasHeight - 50) {
-      this.game.player.die();
-      this.gameOver();
-      return;
+      const playerDied = this.handlePlayerDamage();
+      if (playerDied) {
+        return;
+      }
+      // Player took damage but is still alive - reset position
+      this.game.player.position = new Position(
+        this.game.player.position.x,
+        this.canvasHeight - 50 - this.game.player.dimensions.height
+      );
+      this.game.player.velocity = new Velocity(this.game.player.velocity.x, 0);
     }
 
     // Check ceiling collision
     if (this.game.player.position.y <= 0) {
-      this.game.player.die();
-      this.gameOver();
-      return;
+      const playerDied = this.handlePlayerDamage();
+      if (playerDied) {
+        return;
+      }
+      // Player took damage but is still alive - reset position
+      this.game.player.position = new Position(this.game.player.position.x, 0);
+      this.game.player.velocity = new Velocity(this.game.player.velocity.x, 0);
     }
 
     // Update pipes
@@ -648,25 +865,37 @@ export class GameComponent implements OnInit, OnDestroy {
   }
 
   private updatePipes(deltaTime: number): void {
+    // Don't update if game is over
+    if (this.gameState === 'gameOver') return;
+
     for (let i = this.game.pipes.length - 1; i >= 0; i--) {
       const pipe = this.game.pipes[i];
+
+      // Update pipe position
       pipe.update(deltaTime);
 
       // Check collision
       if (this.checkCollision(this.game.player, pipe)) {
-        this.game.player.die();
-        this.gameOver();
-        return;
+        const playerDied = this.handlePlayerDamage();
+        if (playerDied) {
+          return;
+        }
+        // Player took damage but is still alive - continue game
       }
 
       // Check if pipe passed for scoring
       if (!pipe.isPassed() && pipe.position.x + pipe.dimensions.width < this.game.player.position.x) {
         pipe.markAsPassed();
         this.game.incrementScore();
+
+        // Check for extra life every 10 points
+        if (this.game.score > 0 && this.game.score % 10 === 0) {
+          this.game.player.heal(1);
+        }
       }
 
       // Remove off-screen pipes
-      if (pipe.isOffScreen()) {
+      if (pipe.position.x + pipe.dimensions.width < -50) {
         this.game.pipes.splice(i, 1);
       }
     }
@@ -698,7 +927,7 @@ export class GameComponent implements OnInit, OnDestroy {
     const topPipe = pipe.getTopPipeBounds();
     const bottomPipe = pipe.getBottomPipeBounds();
 
-    return this.rectangleCollision(playerBounds, topPipe) || 
+    return this.rectangleCollision(playerBounds, topPipe) ||
            this.rectangleCollision(playerBounds, bottomPipe);
   }
 
@@ -774,7 +1003,7 @@ export class GameComponent implements OnInit, OnDestroy {
       // Draw pipe caps
       this.ctx.fillRect(topPipe.x - 5, topPipe.height - 30, topPipe.width + 10, 30);
       this.ctx.strokeRect(topPipe.x - 5, topPipe.height - 30, topPipe.width + 10, 30);
-      
+
       this.ctx.fillRect(bottomPipe.x - 5, bottomPipe.y, bottomPipe.width + 10, 30);
       this.ctx.strokeRect(bottomPipe.x - 5, bottomPipe.y, bottomPipe.width + 10, 30);
     });
@@ -801,21 +1030,29 @@ export class GameComponent implements OnInit, OnDestroy {
     const y = player.position.y;
     const width = player.dimensions.width;
     const height = player.dimensions.height;
+    const isInvulnerable = player.isInvulnerable();
 
     this.ctx.save();
     this.ctx.translate(x + width/2, y + height/2);
     this.ctx.rotate(player.rotation * Math.PI / 180);
 
+    // Invulnerability effect
+    if (isInvulnerable) {
+      const time = Date.now();
+      const alpha = 0.5 + 0.5 * Math.sin(time * 0.01); // Blinking effect
+      this.ctx.globalAlpha = alpha;
+    }
+
     // Bird body
     this.ctx.fillStyle = '#ffd700';
     this.ctx.fillRect(-width/2, -height/2, width, height);
-    
+
     // Bird outline
     this.ctx.strokeStyle = '#ff8c00';
     this.ctx.lineWidth = 2;
     this.ctx.strokeRect(-width/2, -height/2, width, height);
 
-    // Eye
+// Eye
     this.ctx.fillStyle = 'white';
     this.ctx.fillRect(-width/2 + 20, -height/2 + 5, 8, 8);
     this.ctx.fillStyle = 'black';
@@ -834,15 +1071,15 @@ export class GameComponent implements OnInit, OnDestroy {
     const baseY = this.canvasHeight / 2;
     const floatOffset = Math.sin(time) * 10;
     this.game.player.position = new Position(
-      this.canvasWidth * 0.25, 
+      this.canvasWidth * 0.25,
       baseY + floatOffset
     );
-    
+
     // Reset player velocity and state for ready mode
     this.game.player.velocity.y = 0;
     this.game.player.velocity.x = 0;
     this.game.player.rotation = 0;
-    
+
     // Update background for visual continuity
     this.updateBackground(deltaTime);
   }

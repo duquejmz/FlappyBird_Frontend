@@ -22,7 +22,7 @@ import { CommonModule } from '@angular/common';
       padding: 1rem 0;
       margin-top: auto;
     }
-    
+
     .footer-content {
       max-width: 1200px;
       margin: 0 auto;
@@ -33,13 +33,13 @@ import { CommonModule } from '@angular/common';
       flex-wrap: wrap;
       gap: 1rem;
     }
-    
+
     .copyright {
       margin: 0;
       font-size: 0.9rem;
       color: rgba(255, 255, 255, 0.8);
     }
-    
+
     .footer-links {
       display: flex;
       gap: 1rem;
@@ -48,6 +48,6 @@ import { CommonModule } from '@angular/common';
   `]
 })
 export class FooterComponent {
-  @Input() copyrightText: string = '© 2024 Flappy Bird Game';
+  @Input() copyrightText: string = '© 2024 Ofi Bird Game';
   @Input() showLinks: boolean = true;
 }

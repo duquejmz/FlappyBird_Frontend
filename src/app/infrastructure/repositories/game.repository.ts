@@ -13,8 +13,8 @@ export interface IGameRepository {
   providedIn: 'root'
 })
 export class GameRepository implements IGameRepository {
-  private readonly GAME_KEY = 'flappy-bird-game';
-  private readonly STATE_KEY = 'flappy-bird-state';
+  private readonly GAME_KEY = 'ofi-bird-game';
+  private readonly STATE_KEY = 'ofi-bird-state';
 
   async saveGame(game: Game): Promise<void> {
     try {
@@ -56,7 +56,7 @@ export class GameRepository implements IGameRepository {
     try {
       const gameData = localStorage.getItem(this.GAME_KEY);
       if (!gameData) return null;
-      
+
       const parsed = JSON.parse(gameData);
       // Here you would reconstruct the Game entity from the saved data
       // This is a simplified version - you'd need to properly reconstruct all entities
